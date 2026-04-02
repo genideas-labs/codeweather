@@ -14,7 +14,12 @@ from rich.panel import Panel
 from rich.table import Table
 
 from codeweather.git_history import AnalysisRequest, collect_commit_deltas
-from codeweather.weather import ModuleWeather, WeatherForecast, build_weather_forecast
+from codeweather.weather import (
+    ModuleWeather,
+    WeatherForecast,
+    WeatherStatus,
+    build_weather_forecast,
+)
 
 __all__ = [
     "build_dashboard",
@@ -26,6 +31,13 @@ __all__ = [
 
 
 _ZERO_STATE_MESSAGE = "No modules with net changes in the selected window."
+_WEATHER_DISPLAY: dict[WeatherStatus, str] = {
+    "sunny": "☀️ Sunny",
+    "partly_cloudy": "🌤️ Partly Cloudy",
+    "cloudy": "☁️ Cloudy",
+    "rainy": "🌧️ Rainy",
+    "stormy": "⛈️ Stormy",
+}
 
 
 def _metric_table(rows: Sequence[tuple[str, str]]) -> Table:
@@ -37,13 +49,17 @@ def _metric_table(rows: Sequence[tuple[str, str]]) -> Table:
     return table
 
 
+def _format_weather(status: WeatherStatus) -> str:
+    return _WEATHER_DISPLAY[status]
+
+
 def build_project_section(forecast: WeatherForecast) -> Panel:
     """Build the project summary section for a terminal dashboard."""
 
     summary = forecast.summary
     content = _metric_table(
         [
-            ("Weather", forecast.project_weather),
+            ("Weather", _format_weather(forecast.project_weather)),
             ("Total commits", str(summary.total_commits)),
             ("Total additions", str(summary.total_additions)),
             ("Total deletions", str(summary.total_deletions)),
@@ -65,7 +81,7 @@ def build_module_table(forecast: WeatherForecast) -> Table:
     for module in forecast.modules:
         table.add_row(
             module.module,
-            module.status,
+            _format_weather(module.status),
             str(module.commit_count),
             str(module.additions),
             str(module.deletions),
@@ -77,7 +93,7 @@ def build_module_table(forecast: WeatherForecast) -> Table:
 def _build_module_section(module: ModuleWeather) -> Panel:
     content = _metric_table(
         [
-            ("Weather", module.status),
+            ("Weather", _format_weather(module.status)),
             ("Commits", str(module.commit_count)),
             ("Additions", str(module.additions)),
             ("Deletions", str(module.deletions)),

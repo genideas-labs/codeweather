@@ -99,7 +99,7 @@ def test_build_project_section_shows_project_totals_and_weather() -> None:
     output = _render(build_project_section(forecast), width=48)
 
     assert "Project" in output
-    assert forecast.project_weather in output
+    assert "🌧️ Rainy" in output
     assert "Total commits" in output
     assert "7" in output
     assert "Total additions" in output
@@ -125,9 +125,9 @@ def test_build_module_table_renders_rows_in_alphabetical_order_and_preserves_sta
 
     assert [module.module for module in forecast.modules] == ["docs", "src", "tests"]
     assert output.index("docs") < output.index("src") < output.index("tests")
-    assert "sunny" in output
-    assert "cloudy" in output
-    assert "partly_cloudy" in output
+    assert "☀️ Sunny" in output
+    assert "☁️ Cloudy" in output
+    assert "🌤️ Partly Cloudy" in output
 
 
 def test_render_dashboard_uses_existing_analysis_pipeline(
@@ -170,7 +170,7 @@ def test_render_dashboard_uses_existing_analysis_pipeline(
     assert collected_request.cutoff == cutoff
     assert calls["build"] is summary
     assert "src" in output
-    assert forecast.project_weather in output
+    assert "☀️ Sunny" in output
 
 
 def test_render_dashboard_shows_zero_state_when_no_commits_qualify(tmp_path: Path) -> None:
@@ -187,6 +187,7 @@ def test_render_dashboard_shows_zero_state_when_no_commits_qualify(tmp_path: Pat
     output = render_dashboard(repo, 3, cutoff=cutoff, width=60)
 
     assert "Project" in output
+    assert "☀️ Sunny" in output
     assert re.search(r"Total commits\s+0", output)
     assert re.search(r"Total additions\s+0", output)
     assert re.search(r"Total deletions\s+0", output)
@@ -225,4 +226,5 @@ def test_render_dashboard_renders_root_binary_and_rename_analysis_data(tmp_path:
     output = render_dashboard(repo, 5, cutoff=cutoff, width=80)
 
     assert output.index("assets") < output.index("root") < output.index("src")
-    assert "sunny" in output
+    assert "☁️ Cloudy" in output
+    assert "☀️ Sunny" in output

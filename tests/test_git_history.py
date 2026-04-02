@@ -158,6 +158,44 @@ def test_collect_commit_deltas_returns_empty_result_outside_window(tmp_path: Pat
     assert result.total_deletions == 0
 
 
+def test_collect_commit_deltas_limits_git_log_to_requested_window(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+) -> None:
+    repo = tmp_path / "repo"
+    repo.mkdir()
+
+    cutoff = datetime(2024, 1, 10, 12, tzinfo=UTC)
+    window_start = cutoff - timedelta(days=5)
+    commit_time = cutoff - timedelta(days=1)
+    output = (
+        f"{'a' * 40}\x1f{int(commit_time.timestamp())}\x1fAda\x1fada@example.com\x1frecent commit\n"
+        "1\t0\tsrc/app.py\n"
+    )
+    calls: list[list[str]] = []
+
+    def fake_run(cmd: list[str], **kwargs: object) -> subprocess.CompletedProcess[str]:
+        calls.append(cmd)
+        if cmd[:2] == ["git", "rev-parse"]:
+            return subprocess.CompletedProcess(cmd, 0, stdout="true\n", stderr="")
+        if cmd[:2] == ["git", "log"]:
+            expected_since = f"--since={window_start.isoformat(timespec='seconds')}"
+            expected_until = f"--until={cutoff.isoformat(timespec='seconds')}"
+            assert expected_since in cmd
+            assert expected_until in cmd
+            return subprocess.CompletedProcess(cmd, 0, stdout=output, stderr="")
+        raise AssertionError(f"unexpected command: {cmd}")
+
+    monkeypatch.setattr(git_history.subprocess, "run", fake_run)
+
+    result = collect_commit_deltas(AnalysisRequest(repository_path=repo, days=5, cutoff=cutoff))
+
+    assert [commit.message for commit in result] == ["recent commit"]
+    assert result.window_start == window_start
+    assert result.cutoff == cutoff
+    assert any(cmd[:2] == ["git", "log"] for cmd in calls)
+
+
 def test_collect_commit_deltas_normalizes_rename_rows(tmp_path: Path) -> None:
     repo = tmp_path / "repo"
     repo.mkdir()

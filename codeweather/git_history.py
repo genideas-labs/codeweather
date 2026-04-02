@@ -35,6 +35,10 @@ _RENAME_PATTERN = re.compile(r"\{([^{}]*)\s=>\s([^{}]*)\}")
 _SHA_PATTERN = re.compile(r"^[0-9a-f]{40}$")
 
 
+def _format_git_date(value: datetime) -> str:
+    return value.astimezone(timezone.utc).isoformat(timespec="seconds")
+
+
 @dataclass(frozen=True, slots=True)
 class AnalysisRequest:
     """Inputs required to analyze a repository over a day window."""
@@ -206,7 +210,7 @@ def _validate_repository_path(repository_path: Path) -> None:
         raise ValueError(f"not a git repository: {repository_path}")
 
 
-def _run_git_log(repository_path: Path) -> str:
+def _run_git_log(repository_path: Path, *, since: datetime, until: datetime) -> str:
     try:
         completed = subprocess.run(
             [
@@ -215,6 +219,8 @@ def _run_git_log(repository_path: Path) -> str:
                 "--numstat",
                 "-M",
                 f"--format={_GIT_LOG_FORMAT}",
+                f"--since={_format_git_date(since)}",
+                f"--until={_format_git_date(until)}",
             ],
             cwd=repository_path,
             capture_output=True,
@@ -459,7 +465,9 @@ def collect_commit_deltas(
     resolved_cutoff = _normalize_cutoff(request_cutoff)
     window_start = resolved_cutoff - timedelta(days=day_window)
 
-    commits = parse_numstat_output(_run_git_log(repository_path))
+    commits = parse_numstat_output(
+        _run_git_log(repository_path, since=window_start, until=resolved_cutoff)
+    )
     selected_commits = [
         commit
         for commit in commits
