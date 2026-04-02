@@ -3,7 +3,7 @@ name = "codeweather"
 version = "0.1.0"
 description = ""
 requires-python = ">=3.11"
-dependencies = []
+dependencies = ["rich"]
 
 [project.optional-dependencies]
 dev = ["pytest", "ruff"]
