@@ -210,7 +210,7 @@ def _validate_repository_path(repository_path: Path) -> None:
         raise ValueError(f"not a git repository: {repository_path}")
 
 
-def _run_git_log(repository_path: Path, *, since: datetime, until: datetime) -> str:
+def _run_git_log(repository_path: Path, *, since: datetime) -> str:
     try:
         completed = subprocess.run(
             [
@@ -219,8 +219,9 @@ def _run_git_log(repository_path: Path, *, since: datetime, until: datetime) -> 
                 "--numstat",
                 "-M",
                 f"--format={_GIT_LOG_FORMAT}",
-                f"--since={_format_git_date(since)}",
-                f"--until={_format_git_date(until)}",
+                # Keep the walk intact so non-monotonic commit dates do not hide
+                # valid ancestors; Python applies the full window filter below.
+                f"--since-as-filter={_format_git_date(since)}",
             ],
             cwd=repository_path,
             capture_output=True,
@@ -465,9 +466,7 @@ def collect_commit_deltas(
     resolved_cutoff = _normalize_cutoff(request_cutoff)
     window_start = resolved_cutoff - timedelta(days=day_window)
 
-    commits = parse_numstat_output(
-        _run_git_log(repository_path, since=window_start, until=resolved_cutoff)
-    )
+    commits = parse_numstat_output(_run_git_log(repository_path, since=window_start))
     selected_commits = [
         commit
         for commit in commits

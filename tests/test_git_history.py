@@ -136,6 +136,38 @@ def test_collect_commit_deltas_filters_window_and_aggregates_summary(tmp_path: P
     assert boundary_commit.files[0].path == "src/pkg/app.py"
 
 
+def test_collect_commit_deltas_keeps_valid_ancestor_with_out_of_order_dates(tmp_path: Path) -> None:
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    _init_repo(repo)
+
+    cutoff = datetime(2024, 1, 13, 12, tzinfo=UTC)
+    ancestor_time = cutoff - timedelta(days=1)
+    pruning_time = cutoff - timedelta(days=4)
+    head_time = cutoff - timedelta(days=2)
+
+    _write_text(repo, "src/app.py", "ancestor\n")
+    _commit(repo, "ancestor commit", ancestor_time)
+
+    _write_text(repo, "src/app.py", "ancestor\npruning\n")
+    _commit(repo, "pruning commit", pruning_time)
+
+    _write_text(repo, "src/app.py", "ancestor\npruning\nhead\n")
+    _commit(repo, "head commit", head_time)
+
+    result = collect_commit_deltas(
+        AnalysisRequest(repository_path=repo, days=3, cutoff=cutoff),
+    )
+
+    assert [commit.message for commit in result] == ["head commit", "ancestor commit"]
+    assert result.summary == ProjectSummary(
+        commit_count=2,
+        additions=2,
+        deletions=0,
+        modules=[ModuleStats(module="src", commit_count=2, additions=2, deletions=0)],
+    )
+
+
 def test_collect_commit_deltas_returns_empty_result_outside_window(tmp_path: Path) -> None:
     repo = tmp_path / "repo"
     repo.mkdir()
@@ -158,7 +190,7 @@ def test_collect_commit_deltas_returns_empty_result_outside_window(tmp_path: Pat
     assert result.total_deletions == 0
 
 
-def test_collect_commit_deltas_limits_git_log_to_requested_window(
+def test_collect_commit_deltas_uses_since_as_filter_and_python_window_filter(
     monkeypatch: pytest.MonkeyPatch,
     tmp_path: Path,
 ) -> None:
@@ -179,10 +211,9 @@ def test_collect_commit_deltas_limits_git_log_to_requested_window(
         if cmd[:2] == ["git", "rev-parse"]:
             return subprocess.CompletedProcess(cmd, 0, stdout="true\n", stderr="")
         if cmd[:2] == ["git", "log"]:
-            expected_since = f"--since={window_start.isoformat(timespec='seconds')}"
-            expected_until = f"--until={cutoff.isoformat(timespec='seconds')}"
+            expected_since = f"--since-as-filter={window_start.isoformat(timespec='seconds')}"
             assert expected_since in cmd
-            assert expected_until in cmd
+            assert not any(part.startswith("--until=") for part in cmd)
             return subprocess.CompletedProcess(cmd, 0, stdout=output, stderr="")
         raise AssertionError(f"unexpected command: {cmd}")
 
