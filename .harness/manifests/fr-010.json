@@ -1,0 +1,22 @@
+{
+  "milestone_id": "fr-010",
+  "title": "`codeweather forecast [--days 30] [--path .]` 명령어를 통해 날씨 예보를 출력한다.",
+  "state": "draft-spec",
+  "phase": "",
+  "blocking": [],
+  "target_repos": [],
+  "acceptance_criteria": [],
+  "review_rounds": 0,
+  "convergence": {
+    "missing_acceptance_criteria": [],
+    "missing_tasks": [],
+    "blockers": [],
+    "unowned_changes": [],
+    "constitution_violations": [],
+    "open_aspect_gaps_blocking": [],
+    "consecutive_clean": 0
+  },
+  "input_fingerprint": {},
+  "created_at": "2026-04-02 04:39:47.466322+00:00",
+  "updated_at": "2026-04-02 04:39:47.466323+00:00"
+}

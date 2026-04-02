@@ -1,0 +1,38 @@
+{
+  "proposal_id": "PROP-20260402-043934",
+  "intake_path": "/home/wdshin/genideas-labs/codeweather/.harness/intake/intake-20260402-043910.md",
+  "intent_id": "git-weather-forecast-cli",
+  "proposal_type": "semantic_change",
+  "summary": "The intent is to develop a command-line interface (CLI) tool that parses Git commit history and summarizes change activity for each module, using weather metaphors (e.g., \"stormy\", \"calm\") to describe the activity level. The goal is to provide developers with an intuitive overview of activity across code modules.",
+  "must_preserve": [
+    "Weather metaphor classification",
+    "module-level change statistics",
+    "CLI interface",
+    "rich terminal dashboard",
+    "JSON report output",
+    "support for Python 3.11+",
+    "integration with git log via subprocess",
+    "use of click and rich libraries",
+    "pytest support",
+    "codeweather/ package structure"
+  ],
+  "non_goals": [
+    "GUI application",
+    "web-based reporting",
+    "integration with other VCS systems",
+    "advanced predictive analytics"
+  ],
+  "ambiguities": [
+    "Definition of \"module\": It’s unclear whether a module refers to a directory, package, file, or some other logical grouping.",
+    "Weather metaphors: The specific metaphors to be used and their mapping to activity metrics are not defined.",
+    "Level of analysis: It is ambiguous whether the analysis should be limited to code changes or include other types of changes (e.g., documentation, configuration).",
+    "Time frame: The period over which activity is analyzed (all history, recent X days, by release, etc.) is unspecified.",
+    "Output format: It’s unclear if the output should be text-only, support color, or offer export options (e.g., JSON)."
+  ],
+  "recommendation": "Start with directory-based module detection for simplicity, with the option to expand to user-defined module configurations in the future. Define a fixed set of weather metaphors mapped to quantitative thresholds (e.g., number of commits, lines changed) and document these mappings clearly. Initially focus on code changes, with the option to filter by file type or change category in later versions. Provide plain-text output with optional color coding for clarity, and consider export options based on user feedback.",
+  "semantic_change": true,
+  "status": "applied",
+  "created_at": "2026-04-02T04:39:34.492207+00:00",
+  "approved_by": "human",
+  "approved_at": "2026-04-02T04:39:40.501089+00:00"
+}
